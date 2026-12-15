@@ -40,7 +40,7 @@ const scriptDir = __dirname;
 const refDoc = process.env.PANDOC_REFERENCE_DOC || path.join(scriptDir, 'reference.docx');
 const luaFilter = process.env.PANDOC_LUA_FILTER || path.join(scriptDir, 'alert.lua');
 const weasyprintBin = process.env.WEASYPRINT || 'weasyprint';
-const mermaidCliVersion = process.env.MERMAID_CLI_VERSION || '11.4.2';
+const mermaidCliVersion = process.env.MERMAID_CLI_VERSION || '11.17.1';
 
 const outDir = path.join(publicDir, lang, 'documentation', 'downloads', 'print');
 fs.mkdirSync(outDir, { recursive: true });
@@ -301,6 +301,11 @@ async function renderMermaidIfAny(html, tmpDir) {
 
   console.log(`[mermaid] Rendering ${pending.length} diagram(s) via mmdc ...`);
 
+  // Chrome's sandbox is unavailable when running as root inside the build
+  // container, so launch the browser with --no-sandbox.
+  const puppeteerConfigPath = path.join(tmpDir, 'puppeteer-config.json');
+  fs.writeFileSync(puppeteerConfigPath, JSON.stringify({ args: ['--no-sandbox'] }));
+
   for (let i = 0; i < pending.length; i++) {
     const el = pending[i];
     const source = $(el).text();
@@ -313,6 +318,7 @@ async function renderMermaidIfAny(html, tmpDir) {
       '-i', inPath,
       '-o', outPath,
       '-b', 'transparent',
+      '-p', puppeteerConfigPath,
     ], { stdio: 'inherit' });
     const svg = fs.readFileSync(outPath, 'utf8')
       // Drop the XML prolog and any DOCTYPE — WeasyPrint accepts inline <svg>
