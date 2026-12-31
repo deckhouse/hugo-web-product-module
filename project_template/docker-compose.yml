@@ -33,7 +33,7 @@ services:
         condition: service_healthy
 
   hugo:
-    image: ghcr.io/gohugoio/hugo:v0.173.2
+    image: ghcr.io/gohugoio/hugo:v0.174.0
     user: "${UID:-1000}:${GID:-1000}"
     working_dir: /src
     environment:
